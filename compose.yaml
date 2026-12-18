@@ -1,0 +1,43 @@
+services:
+  app:
+    build:
+      context: .
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8080}:80"
+    env_file:
+      - .env
+    environment:
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: ${DB_DATABASE:-rapi_app}
+      DB_USERNAME: ${DB_USERNAME:-rapi_app}
+      DB_PASSWORD: ${DB_PASSWORD:-rapi_app_password}
+    volumes:
+      - ./.env:/var/www/html/.env
+      - app_storage:/var/www/html/storage
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-rapi_app}
+      MYSQL_USER: ${DB_USERNAME:-rapi_app}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-rapi_app_password}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-local_root_password}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+volumes:
+  app_storage:
+  mysql_data:
